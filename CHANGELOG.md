@@ -4,6 +4,15 @@ Notable changes to the firmware, newest first. Versions refer to
 `FIRMWARE_VERSION` in `src/device-monitor.ino` (`src/vibration-monitor.ino`
 before 2026-11-13r1).
 
+## 2026-11-29r1
+
+- **Joins the strongest access point.** On a mesh or multi-AP network the board
+  used to join whichever access point with the right name it heard first, and
+  stay there however weak it was. It now scans every channel and joins the
+  strongest one, at boot, on every retry and on every automatic reconnect.
+  Boards already set up switch over on their first boot of this version; no
+  need to redo Wi-Fi setup. Each join takes a second or two longer.
+
 ## 2026-11-15r1
 
 - **New boards start clean.** Flash new boards with `pio run -t erase_upload`.
