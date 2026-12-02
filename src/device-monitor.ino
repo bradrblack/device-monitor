@@ -41,7 +41,7 @@
 #include "portal_style.h"
 
 // Bump on each release -- format: YYYY-MM-DDrN.
-#define FIRMWARE_VERSION "2026-11-15r1"
+#define FIRMWARE_VERSION "2026-11-29r1"
 
 // ---- Build-time defaults (see platformio.ini) ---------------------------------
 #ifndef OTA_PASSWORD
@@ -1632,6 +1632,29 @@ void onWiFiEvent(arduino_event_id_t event, arduino_event_info_t info) {
   }
 }
 
+// Join the strongest access point with this network name, not the first one
+// heard. The Arduino default is a fast scan, which stops at the first matching
+// AP: on a mesh or multi-AP network a board can sit on a weak, distant node
+// (-59 dBm with a -32 dBm node in the room) and never move, because the
+// driver's own roaming only kicks in at very low signal. The saved config
+// (written by WiFiManager, or by older firmware) is what WiFi.begin() with no
+// arguments and auto-reconnect reuse, so fix it there too: scan every channel,
+// sort by signal, no channel or BSSID lock. Costs a second or two per join.
+void preferStrongestAP() {
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);      // for WiFi.begin(ssid, pass)
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);  // (WiFiManager, secrets.h)
+  wifi_config_t conf = {};
+  if (esp_wifi_get_config(WIFI_IF_STA, &conf) != ESP_OK || !conf.sta.ssid[0]) return;
+  if (conf.sta.scan_method == WIFI_ALL_CHANNEL_SCAN && conf.sta.sort_method == WIFI_CONNECT_AP_BY_SIGNAL &&
+      conf.sta.channel == 0 && !conf.sta.bssid_set) return;   // already right: don't rewrite flash
+  conf.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+  conf.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+  conf.sta.channel = 0;
+  conf.sta.bssid_set = 0;
+  esp_wifi_set_config(WIFI_IF_STA, &conf);
+  logf("[WiFi] saved network set to join the strongest access point");
+}
+
 void setupWiFi(bool forcePortal) {
   char ap[32];
   apName(ap, sizeof(ap));
@@ -1648,6 +1671,7 @@ void setupWiFi(bool forcePortal) {
   WiFi.mode(WIFI_STA);
   WiFi.setTxPower(WIFI_TX_POWER);
   WiFi.setHostname(net.name);
+  preferStrongestAP();
 
   WiFiManager wm;
   bool haveSaved = wm.getWiFiIsSaved();   // before any secrets.h seeding below
@@ -1785,6 +1809,7 @@ void serviceBackgroundPortal() {
   WiFi.mode(WIFI_STA);
   WiFi.setTxPower(WIFI_TX_POWER);
   WiFi.setAutoReconnect(true);
+  preferStrongestAP();
   lastWifiAttempt = millis() - WIFI_RETRY_MS;   // retry now if not joined
   wifiDownSince = 0;
   logf("[WiFi] setup portal closed; back to normal");
@@ -1803,6 +1828,7 @@ void serviceNetwork(uint32_t now) {
       WiFi.mode(WIFI_STA);
       WiFi.setTxPower(WIFI_TX_POWER);
       WiFi.setHostname(net.name);
+      preferStrongestAP();
       WiFi.begin();
     }
     return;
