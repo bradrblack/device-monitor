@@ -4,6 +4,13 @@ Notable changes to the firmware, newest first. Versions refer to
 `FIRMWARE_VERSION` in `src/device-monitor.ino` (`src/vibration-monitor.ino`
 before 2026-11-13r1).
 
+## 2026-12-04r2
+
+- **More Wi-Fi range on the SuperMini v2.** TX power is now 19.5 dBm on the v2
+  (external antenna), up from 15 dBm. The 15 dBm cap was for older SuperMinis
+  with the onboard antenna, which still get it (`devmon-plain-led`). Set
+  `WIFI_TX_POWER_QDBM` in `build_flags` to override.
+
 ## 2026-12-04r1
 
 - **I2C glitches no longer flood the log or fake vibration.** A failed
