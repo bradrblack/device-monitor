@@ -522,9 +522,11 @@ Ported from Sump Master 2000: recover on its own where possible, never fail sile
 - **Toolchain:** the platform is pinned to pioarduino `55.03.37` (as in Sump
   Master 2000) because the unpinned "stable" release's esptool crashed mid-upload;
   don't unpin it.
-- **Wi-Fi TX power** is capped at 15 dBm. Older SuperMinis joined Wi-Fi on only
-  about 1 boot in 3 at full power; the v2 boards don't need it, but it's harmless.
-  If a board is flaky joining, lower `WIFI_TX_POWER` to `WIFI_POWER_8_5dBm`.
+- **Wi-Fi TX power** is 19.5 dBm on the SuperMini v2 (external antenna) and
+  15 dBm on older SuperMinis (`devmon-plain-led`), which joined Wi-Fi on only
+  about 1 boot in 3 at full power. Override with `-DWIFI_TX_POWER_QDBM=<n>` in
+  `build_flags` (quarter-dBm: 84 = 21 dBm max, 60 = 15 dBm, 34 = 8.5 dBm). The
+  boot log shows it: `TX power set to 78 (x0.25 dBm)`.
 - The OTA password (in `secrets.ini`) is compiled in and stays the password for
   PlatformIO uploads; the web page's admin password starts as the same value and
   can be changed separately.

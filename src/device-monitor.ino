@@ -41,7 +41,7 @@
 #include "portal_style.h"
 
 // Bump on each release -- format: YYYY-MM-DDrN.
-#define FIRMWARE_VERSION "2026-12-04r1"
+#define FIRMWARE_VERSION "2026-12-04r2"
 
 // ---- Build-time defaults (see platformio.ini) ---------------------------------
 #ifndef OTA_PASSWORD
@@ -167,9 +167,19 @@ const int      NTFY_QUEUE_SIZE    = 10;
 const uint32_t NTFY_RETRY_MS      = 10000;
 
 // ---- Reliability ------------------------------------------------------------------
-// Older ESP32-C3 SuperMinis fail to join Wi-Fi at full TX power; 15 dBm is safe
-// on every board. Drop to WIFI_POWER_8_5dBm if joins are flaky.
-const wifi_power_t WIFI_TX_POWER = WIFI_POWER_15dBm;
+// TX power in 0.25 dBm steps. Older SuperMinis (onboard ceramic antenna, plain
+// LED) fail to join at full power, so they get 15 dBm. The v2 with an external
+// antenna doesn't have that problem, and the cap cost it range (4.5 dB less
+// uplink): it gets 19.5 dBm. 21 dBm is the C3's maximum but draws the most
+// current, which weak USB supplies don't like. Override with -DWIFI_TX_POWER_QDBM=..
+#ifndef WIFI_TX_POWER_QDBM
+#if LED_NEOPIXEL
+#define WIFI_TX_POWER_QDBM 78   // 19.5 dBm, SuperMini v2
+#else
+#define WIFI_TX_POWER_QDBM 60   // 15 dBm, older SuperMini
+#endif
+#endif
+const wifi_power_t WIFI_TX_POWER = (wifi_power_t)WIFI_TX_POWER_QDBM;
 const uint32_t WIFI_RETRY_MS           = 30000;   // reset the radio and retry this often
 // Backstop only: the retry above already resets the radio every 30 s, and a
 // reboot stops monitoring for up to ~35 s (the boot join waits for Wi-Fi). Not
