@@ -63,20 +63,22 @@ wire each (26-30 AWG).
 
 ### How it holds the parts
 
-- **Tilt-in, snap-down SuperMini.** Nothing slides along the SuperMini's edges any
-  more (on the first version a lip over its edges caught on the solder joints). It
-  sits on two side ledges under its long edges, between low side guides. Its USB-C
-  goes into the hole in the end wall first, which holds the front down; then the rear
-  end is pressed down and snaps under two clips at the end away from the USB-C. The
-  SuperMini's pin pads stop about 1.7 mm short of that edge, so each hook reaches only
-  0.6 mm over bare board. The clips are 3 mm wide, 3 mm either side of the centre
-  line: clear of the wires (which run back within 3.8 mm of each long edge) and of
-  the lid posts at the corners. Each clip is a 1 mm finger rooted at the bottom of a
-  small pocket in the floor, so it bends over its whole 7 to 9 mm length instead of
-  cracking at the floor. The fingers stand 0.4 mm behind the board, further than the
-  lid posts (0.3 mm), so the push of a cable lands on the posts, not on the clips.
+- **SuperMini on inboard rails, held by snap bumps.** It sits on two floor rails
+  under its body, inboard of the pin rows, with a gutter under each pin row so the
+  solder tails and the wire joints touch nothing. (An earlier version had ledges
+  right under the pin rows; the solder kept the board from sitting flat and lining
+  up with the USB-C hole.) Low side guides locate its long edges, and the USB-C
+  sits in the end-wall hole, which holds the front down. A 9 mm length of each side
+  guide, past the three wired pads, is cut free into a flexing rib with a bump on
+  its face. The bump reaches 0.35 mm over the board's edge, which is bare board (the
+  pads start about 0.6 mm in). Press the board down and the ribs spring apart and
+  snap back over it. The ribs are 1.2 mm thick and 9 mm long, rooted at the bottom
+  of slots in the floor, and the slot behind each rib is also a stop, so a rib
+  can't be bent far enough to break. (The rear snap clips of the version before
+  this one were too fragile.)
 
-<img src="slide-tilt.png" alt="Side cuts through a clip: USB-C in first with the rear up, then snapped down; close-up of the hook" width="640"/> <img src="slide-clips.png" alt="The two clips at the SuperMini's rear edge, between the wires" width="420"/>
+<img src="slide-snap.png" alt="Cut across the case at the snap ribs: rails inboard of the pin rows, gutters, the bumps over the board's edges" width="840"/>
+<img src="slide-ribs.png" alt="Magnet tray: a rail, the far side's snap rib with its bump, the two magnet pockets" width="420"/>
 - Two posts on the lid drop in behind the SuperMini's rear corners. Pushing a cable
   in pushes the board back into them, and pulling a cable out pulls it forward
   against the end wall. The wires run back between the posts. The posts are 5 mm
@@ -129,14 +131,10 @@ wire each (26-30 AWG).
 1. Solder the four wires, then test the module on the bench (first-boot steps in the
    main README).
 2. Hold the SuperMini USB-C forward with its rear end tilted up, and push the USB-C
-   into the end-wall hole. Then press the rear end down between the side guides: it
-   rides down the clips' ramps, pushes them back and snaps under the hooks. To take it
-   out, push the two clips back toward the module with a fingernail or a small
-   screwdriver and lift the rear end.
+   into the end-wall hole. Then press the board down between the side guides until
+   it snaps past the bumps on both sides. To take it out, lift the rear end firmly
+   with a fingernail: the bumps are 45 degrees underneath, so they let go.
 
-   Check your board before printing: if anything (the u.FL connector, a chip
-   antenna) sits within 0.6 mm of the rear edge where the clips are, move the clips
-   (`clip_off`, `clip_w` in the scad) or shorten `clip_over`.
 3. Drop the GY-346 onto its two pins, components up.
 4. Stick the antenna into the lid's recess, wind its cable once round the two posts
    and plug it into the SuperMini. Then press the lid down until it clicks.
@@ -167,7 +165,7 @@ The pockets open into the cavity, both on the centre line under the SuperMini, e
 with 0.6 mm of floor under it. (The first version also had two behind the GY-346;
 two are plenty, so they were dropped.)
 
-<img src="slide-magnets-pockets.png" alt="See-through tray: the two magnets under the SuperMini and the clips" width="420"/> <img src="slide-magnets.png" alt="Magnet tray with the parts fitted" width="420"/>
+<img src="slide-magnets-pockets.png" alt="See-through tray: the two magnets under the SuperMini, between its rails" width="420"/> <img src="slide-magnets.png" alt="Magnet tray with the parts fitted" width="420"/>
 
 **No glue needed.** The 0.6 mm floor skin sits between each magnet and the steel,
 so pulling the case off the steel lifts the skin, which lifts the magnet with it.
