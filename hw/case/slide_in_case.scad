@@ -1,11 +1,17 @@
-// Device Monitor slide-in case: no carrier PCB. The ESP32-C3 SuperMini slides
-// into wall grooves and the GY-346 (ADXL346) module sits on floor rails. They are
+// Device Monitor slide-in case: no carrier PCB. The ESP32-C3 SuperMini tilts in
+// (USB-C first) and snaps down past bumps on its side guides, and the GY-346
+// (ADXL346) module sits on floor rails. They are
 // joined by four wires soldered straight to the pads (3V3, GND, GPIO5 = SDA,
 // GPIO6 = SCL), with no headers.
 //
 // Layout (x from the USB-C end):
-//   - SuperMini, USB-C end first. Its long edges ride on side ledges, with a lip
-//     over them further back (the "grooves"). USB-C pokes into a hole in the end wall.
+//   - SuperMini, USB-C end first. It sits on two floor rails inboard of its pin rows,
+//     with a gutter under each pin row so the solder tails and wire joints touch
+//     nothing. Low guides locate its long edges. USB-C pokes into a hole in the end
+//     wall, which holds the front down. Part of each guide is a flexing rib with a
+//     bump on it: pressing the board down pushes the ribs apart and it snaps under
+//     the bumps. (Brad, 2026-12-04: ledges under the pin rows stopped it sitting flat
+//     and lining up with the USB hole, and rear snap clips broke off.)
 //   - Two lid posts drop in behind the SuperMini's rear corners. Plugging a cable
 //     in pushes the board back into them; pulling a cable out pulls the board
 //     forward against the end wall. The wires run back between the posts.
@@ -24,9 +30,10 @@
 //   1. Solder the four wires: SuperMini 3V3, GND, 5, 6 to GY-346 VIN, GND, SDA, SCL.
 //      About 35 mm each. The SuperMini pads are the first three on each edge at the
 //      USB end, so the wires leave from the front of the board and run back over it.
-//   2. Hold the SuperMini flat, USB-C forward, in the back half of the tray. Put its
-//      front edge on the side ledges and slide it forward until the USB-C sits in
-//      the end-wall hole. The module hangs off the wires meanwhile.
+//   2. Hold the SuperMini USB-C forward, rear end tilted up, and push its USB-C into
+//      the end-wall hole. Then press it down between the guides until it snaps past
+//      the bumps. The module hangs off the wires meanwhile. To take it out, lift
+//      the rear end firmly (a fingernail under the edge by the lid posts' gap).
 //   3. Drop the GY-346 onto its two pins, header pads toward the SuperMini, components up.
 //   4. Stick the antenna to the ceiling inside the lid (the shallow outline marks
 //      its spot), wind its cable once round the two posts and plug it into the
@@ -37,7 +44,7 @@
 //   openscad -o slide_lid.stl  -D 'part="lid"'  slide_in_case.scad    (flipped, ceiling on the bed)
 //   openscad -o slide_tray_magnets.stl -D 'part="tray"' -D magnets=true slide_in_case.scad   (magnet mount)
 //   part="both" (default) is a preview with stand-in parts, "fit" the tray with the
-//   parts, "section" a cut through the SuperMini's centre line, "feet" the lid's
+//   parts, "tilt" the SuperMini half way in, "snap_section" a cut across the snap bumps, "section" a cut through the SuperMini's centre line, "feet" the lid's
 //   feet over the GY-346 and its parts, "magnets" a see-through tray with its magnets. The "clash_*" parts
 //   must have zero volume: run ./check_case.sh slide_in_case.scad after any change.
 //
@@ -45,6 +52,8 @@
 // floor's top surface, all in the cavity ("inner") unless at_inner() is left off.
 
 part = "both";
+tilt_deg = 12;               // for part="tilt"
+cut_y = 0; cut_x = -1; cut_what = "tray";   // for part="cut2d" (cut_x >= 0: cut across the case there)
 $fn = 40;
 crush = 0.2;                 // lid feet press this far into the module (0 for the clash check)
 
@@ -102,12 +111,12 @@ cleat_flare = 0.8;           // flared foot, so the turns can't slip off
 cleat_pitch = 10;            // between the two posts, across the case
 cleat_z0 = 4;                // posts' lower end above the floor
 
-// Magnet mount (optional): four 10 x 3 mm neodymium disc magnets in the tray floor,
+// Magnet mount (optional): two 10 x 3 mm neodymium disc magnets in the tray floor,
 // to stick the monitor to a freezer, dryer or AC unit. The pockets open into the
 // cavity, with 0.6 mm of floor left under each magnet: that skin sits between the
 // magnet and the steel, so pulling the case off can't pull a magnet out and no glue
-// is needed. Two sit under the SuperMini, two behind the GY-346; fit them before the
-// electronics. The floor grows from 2 to 3.8 mm (the case gets 1.8 mm taller); the
+// is needed. Both sit under the SuperMini (Brad, 2026-12-04: two are plenty; the
+// two behind the GY-346 were dropped); fit them before the electronics. The floor grows from 2 to 3.8 mm (the case gets 1.8 mm taller); the
 // footprint and the lid don't change.
 magnets = false;
 mag_d = 10; mag_t = 3;       // the magnet
@@ -124,12 +133,27 @@ in_h = 11;                   // cavity height: USB-C top is ~7.4, plus room to b
 
 // SuperMini support
 esp_z = 3.2;                 // board underside above the floor (clears rails and tails)
-ledge_in = 0.8;              // ledges reach this far under the board's long edges (pad tails start 0.88 in)
+// Floor rails under the SuperMini, inboard of its pin rows (the pads are 1.38 mm in
+// from each long edge, about 1.6 mm across, so a pad's inner edge is ~2.2 mm in).
+// The space between a rail and the guide is the gutter the solder tails hang into.
+pad_d = 1.6;                 // SuperMini pin pad across (its solder tail is modelled this wide)
+esp_rail_off = 5.6;          // rail's inner face from the case's centre line (clears the magnet pockets)
+esp_rail_w = 0.8;
 guide_gap = 0.3;             // board edge to the side guides
-lip_in = 0.6;                // lip reach over the board (rear part only, clear of the used pads)
-lip_t = 1.2;
-lip_gap = 0.3;               // lip above the board's top
+guide_h = 1.3;               // side guides stand this far above the board's top
 front_gap = 0.2;             // board's front edge to the end wall
+
+// Snap ribs: a length of each side guide is cut free (slots at its ends, behind it
+// and beside it down into the floor) so it flexes outward, and a bump on its face
+// reaches snap_over over the board's top edge. The board's edge clears the pads
+// (they start ~0.6 mm in), and the ribs sit past the three wired pads at the USB
+// end. The slot behind each rib is also its stop: it can't be bent further than that.
+rib_x = [10, 19];            // rib, from the board's front edge (wired pads end ~8.3)
+snap_t = 1.2;                // rib thickness
+snap_slot = 0.5;             // slot behind the rib (and its overbend stop) and at its ends
+snap_over = 0.35;            // bump reach over the board's edge
+snap_lift = 0.05;            // where the bump's underside meets the board's edge, above its top
+snap_skin = 0.4;             // floor left under the slots
 
 // Lid posts behind the SuperMini's rear corners
 post_d = 5;                  // depth along x (3 on the first print: both snapped off at the lid)
@@ -224,7 +248,8 @@ vent_shift = 0.7;            // grid moved this far from the RESET side: centred
 esp_x0 = front_gap; esp_x1 = esp_x0 + esp_l;
 esp_y0 = (in_w - esp_w) / 2; esp_y1 = esp_y0 + esp_w;   // on the centre line, USB-C too
 esp_top = esp_z + esp_t;
-guide_top = esp_top + lip_gap + lip_t;
+guide_top = esp_top + guide_h;
+snap_sink = floor_t - snap_skin;
 post_x0 = esp_x1 + post_gap; post_x1 = post_x0 + post_d;
 gy_x0 = post_x1 + gy_gap; gy_x1 = gy_x0 + gy_l;
 gy_y0 = (in_w - gy_w) / 2; gy_y1 = gy_y0 + gy_w;
@@ -234,10 +259,7 @@ ant_x0 = cable_posts ? 0.5 : (max(gy_x1 + 1.4, ant_l + 1.5) - ant_l) / 2;
 cleat_x = max(ant_x0 + ant_l, gy_x1) + 0.5 + cleat_flare + cleat_d / 2;
 in_l = cable_posts ? cleat_x + cleat_d / 2 + cleat_flare + 1.9 : max(gy_x1 + 1.4, ant_l + 1.5);
 cleat_xy = cable_posts ? [for (s = [-1, 1]) [cleat_x, in_w / 2 + s * cleat_pitch / 2]] : [];
-// Insertion: the board goes in flat behind the lip, so the lip must end at least
-// a board length (plus a little) from the far wall.
 strap_x = (gy_x0 + 2.0 + rail_w + gy_holes[0][0] - gy_hole_d / 2 - 1) / 2;
-lip_x0 = pad_zone; lip_x1 = min(in_l - esp_l - 0.5, esp_x1 - 3.5);
 usb_y = (esp_y0 + esp_y1) / 2;
 usb_z0 = esp_top - usb_margin; usb_z1 = esp_top + usb_h + usb_margin;
 btn_xy = [esp_x0 + btn_from_front, esp_y0 + btn_from_edge];
@@ -261,19 +283,18 @@ out_l = in_l + 2 * wall; out_w = in_w + 2 * wall;
 // magnet pocket centres, in cavity coordinates
 mag_web = 0.7;               // plastic left between a pocket and its neighbours
 mag_xy =
-  magnets ? concat(
-    // on the centre line under the SuperMini, between its side ledges, as far apart as it allows
-    [for (x = [mag_hole_d / 2 + mag_chamfer, esp_x1 - mag_hole_d / 2 - mag_chamfer - 0.3]) [x, in_w / 2]],
-    // across the case behind the GY-346's pin bosses, under the cable posts, spread
-    // toward the long walls. The gap there is only 11 mm, so 10 mm pockets run
-    // 0.5 mm under the end wall (solid floor below).
-    [for (s = [-1, 1]) [in_l + 0.5 - mag_hole_d / 2 - mag_chamfer, in_w / 2 + s * (in_w / 2 - mag_hole_d / 2 - mag_chamfer - 0.6)]])
+  magnets ?
+    // on the centre line under the SuperMini, between its rails, as far apart as it allows
+    [for (x = [mag_hole_d / 2 + mag_chamfer, esp_x1 - mag_hole_d / 2 - mag_chamfer - 0.3]) [x, in_w / 2]]
   : [];
 
 echo(str("reset: plunger ", plunger_xy[1] - btn_xy[1], " mm off the button (tab ", tab_xy[1] - btn_xy[1], ")"));
 echo(str("slide-in case outside ", out_l, " x ", out_w, " x ", floor_t + in_h + lid_t,
          " mm; cavity ", in_l, " x ", in_w, " x ", in_h));
-assert(lip_x1 - lip_x0 >= 4, "no room for the lip: the case is too short to slide the board in");
+assert(esp_rail_off + esp_rail_w <= esp_w / 2 - 1.38 - pad_d / 2 - 0.2, "SuperMini rails run under the pin pads");
+assert(rib_x[0] >= pad_zone - 1 && esp_x0 + rib_x[1] + snap_slot <= esp_x1, "snap ribs off the board or at the wired pads");
+assert(guide_top + 0.5 <= skirt_z0, "guides reach the skirts");
+echo(str("snap ribs: ", snap_sink + guide_top, " mm tall, ", rib_x[1] - rib_x[0], " mm long, bump ", snap_over, " mm over the board"));
 assert(ant_y1 + 0.3 <= sk_in1, "antenna strip doesn't fit between the reset tab and the skirt");
 assert(esp_y0 + post_over < ant_y0, "post A would cover the antenna");
 assert(usb_z1 < in_h - 1, "USB opening reaches the ceiling");
@@ -285,12 +306,8 @@ if (magnets) {
   r = mag_hole_d / 2 + mag_chamfer;
   assert(mag_xy[0][0] - r >= 0, "front magnet pocket runs under the end wall");
   assert(mag_xy[1][0] - mag_xy[0][0] >= mag_hole_d + mag_web, "SuperMini magnet pockets overlap");
-  assert(mag_xy[3][1] - mag_xy[2][1] >= mag_hole_d + mag_web, "rear magnet pockets overlap");
   assert(mag_xy[1][0] + r <= esp_x1, "rear SuperMini magnet pocket runs past the board");
-  assert(in_w / 2 + r <= esp_y1 - ledge_in - 0.4, "SuperMini magnet pockets cut the side ledges");
-  for (m = [mag_xy[2], mag_xy[3]], h = gy_holes) assert(norm(m - h) >= (gy_hole_d + 2) / 2 + r + 0.3, "rear magnet pockets cut the pin bosses");
-  assert(mag_xy[2][0] - r >= gy_holes[0][0] - rail_w / 2 + rail_w + 0.3, "rear magnet pockets cut the rear rail");
-  assert(mag_xy[2][1] - r >= 0.5 && mag_xy[3][1] + r <= in_w - 0.5, "rear magnet pockets run into the long walls");
+  assert(r + 0.1 <= esp_rail_off, "SuperMini magnet pockets cut its rails");
 }
 assert(!strap || strap_slot_w <= gy_holes[0][0] - gy_hole_d / 2 - 1 - (gy_x0 + 2.0 + rail_w), "zip-tie slot cuts a rail or a pin boss");
 
@@ -315,15 +332,21 @@ module tray() {
         at_inner() cube([in_l, in_w, in_h + 1]);
       }
       at_inner() {
-        // SuperMini: side ledges under its long edges, guides beside them, and the
-        // lip over them toward the rear (the two halves of each groove).
+        // SuperMini: floor rails inboard of its pin rows, low guides beside its long
+        // edges, and a bump on each guide's snap rib
         for (side = [0, 1]) {
           e = side ? esp_y1 : esp_y0;          // board edge
           s = side ? 1 : -1;                   // outward
           wy = side ? in_w : 0;                // wall face
-          box([0, min(wy, e - s * ledge_in), 0], [esp_x1, max(wy, e - s * ledge_in), esp_z]);
+          ry = in_w / 2 + s * esp_rail_off;
+          box([0.5, min(ry, ry + s * esp_rail_w), 0], [esp_x1 - 0.5, max(ry, ry + s * esp_rail_w), esp_z]);
           box([0, min(wy, e + s * guide_gap), 0], [esp_x1, max(wy, e + s * guide_gap), guide_top]);
-          box([lip_x0, min(wy, e - s * lip_in), esp_top + lip_gap], [lip_x1, max(wy, e - s * lip_in), guide_top]);
+          // bump: 45 deg underneath (bearing on the board's top edge, so a firm lift
+          // takes the board out again), full reach for 0.2, 45 deg lead-in above
+          p = guide_gap + snap_over; zb = esp_top + snap_lift;
+          translate([esp_x0 + rib_x[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(rib_x[1] - rib_x[0])
+            translate([e + s * guide_gap, 0]) scale([-s, 1])
+              polygon([[-0.01, zb - guide_gap], [guide_gap, zb], [p, zb + snap_over], [p, zb + snap_over + 0.2], [-0.01, min(guide_top, zb + snap_over + 0.2 + p)]]);
         }
         // stops behind the lid posts' tips, running back into the front rail
         for (y = [[0, esp_y0 + post_over], [esp_y1 - post_over, in_w]])
@@ -348,6 +371,18 @@ module tray() {
     if (strap) at_inner() translate([strap_x - strap_slot_w / 2, -wall - 1, 0])
       cube([strap_slot_w, out_w + 2, strap_slot_h]);
     magnet_pockets();
+    // snap ribs: cut free behind, at both ends and in front (below the floor), down
+    // into the floor so they bend over their whole height
+    at_inner() for (side = [0, 1]) {
+      e = side ? esp_y1 : esp_y0; s = side ? 1 : -1;
+      f = e + s * guide_gap;                       // rib's inner face
+      b = f + s * snap_t;                          // rib's back
+      x0 = esp_x0 + rib_x[0]; x1 = esp_x0 + rib_x[1];
+      box([x0, min(b, b + s * snap_slot), -snap_sink], [x1, max(b, b + s * snap_slot), guide_top + 1]);
+      for (xx = [[x0 - snap_slot, x0], [x1, x1 + snap_slot]])
+        box([xx[0], min(f - s * snap_slot, b + s * snap_slot), -snap_sink], [xx[1], max(f - s * snap_slot, b + s * snap_slot), guide_top + 1]);
+      box([x0, min(f, f - s * snap_slot), -snap_sink], [x1, max(f, f - s * snap_slot), 0.01]);
+    }
   }
 }
 
@@ -527,7 +562,7 @@ module esp_dummy() at_inner() {
   color("royalblue") box([esp_x0, esp_y0, esp_z], [esp_x1, esp_y1, esp_top]);
   color("dimgray") box([esp_x0 + 11, esp_y0 + 4, esp_top], [esp_x1 - 1, esp_y1 - 4, esp_top + esp_parts_h]);
   color("gold") for (e = [esp_y0 + 1.38, esp_y1 - 1.38])
-    box([esp_x0 + 1.5, e - 0.5, esp_z - esp_tails], [esp_x1 - 1.5, e + 0.5, esp_z]);
+    box([esp_x0 + 1.5, e - pad_d / 2, esp_z - esp_tails], [esp_x1 - 1.5, e + pad_d / 2, esp_z]);
   color("white") for (by = [btn_xy[1], esp_y1 - btn_from_edge])
     box([btn_xy[0] - 1.5, by - 1.75, esp_top], [btn_xy[0] + 1.5, by + 1.75, esp_top + btn_top]);
   color("silver") translate([esp_x0 - usb_overhang, usb_y, esp_top + usb_h / 2]) hull()
@@ -569,6 +604,16 @@ module everything_else() { esp_dummy(); gy_dummy(); wires_dummy(); antenna_dummy
 // SuperMini (USB-C to the left), RESET is on the far side, as on the carrier
 // (KiCad (9, 8), see device_monitor_case.scad's bxy()), so the output is mirrored
 // across the case's centre line.
+module slice_x(x, c) color(c) intersection() { children(); translate([x - 0.5, -10, -10]) cube([1, 100, 60]); }
+module slice_y(y, c) color(c) intersection() { children(); translate([-5, y - 0.5, -10]) cube([200, 1, 60]); }
+module cut2d_parts() {
+
+  if (cut_what == "tray") tray();
+  if (cut_what == "esp") at_inner() translate([esp_x0, 0, esp_z]) rotate([0, -tilt_deg, 0]) translate([-esp_x0, 0, -esp_z]) translate([-wall, -wall, -floor_t]) esp_dummy();
+  if (cut_what == "gy") gy_dummy();
+  if (cut_what == "mag") magnet_dummy();
+    }
+
 module reset_side_up() translate([0, out_w, 0]) mirror([0, 1, 0]) children();
 
 reset_side_up() {
@@ -580,6 +625,17 @@ reset_side_up() {
   else if (part == "clash_tray_parts") intersection() { tray(); everything_else(); }
   else if (part == "closed") { color("steelblue") tray(); color("lightgray") lid(); }
   else if (part == "fit") { tray(); esp_dummy(); gy_dummy(); wires_dummy(); tie_dummy(); magnet_dummy(); }
+  else if (part == "tilt") {   // the SuperMini half way in: USB-C in its hole, rear end up
+    tray(); gy_dummy(); magnet_dummy();
+    at_inner() translate([esp_x0, 0, esp_z]) rotate([0, -tilt_deg, 0]) translate([-esp_x0, 0, -esp_z]) translate([-wall, -wall, -floor_t]) esp_dummy();
+  }
+  else if (part == "cut2d")   // side cut at y = cut_y through one of: tray, esp, gy, mag (for drawing sections)
+    projection(cut = true) if (cut_x >= 0) rotate([90, 0, 0]) translate([0, -cut_x, 0]) rotate([0, 0, 90]) cut2d_parts(); else rotate([90, 0, 0]) translate([0, -cut_y, 0]) cut2d_parts();
+  else if (part == "snap_section") {   // a 1 mm slice across the case through the snap ribs
+    slice_x(wall + esp_x0 + (rib_x[0] + rib_x[1]) / 2, "lightsteelblue") tray();
+    slice_x(wall + esp_x0 + (rib_x[0] + rib_x[1]) / 2, "royalblue") esp_dummy();
+    slice_x(wall + esp_x0 + (rib_x[0] + rib_x[1]) / 2, "silver") magnet_dummy();
+  }
   else if (part == "magnets") { color("steelblue", 0.45) tray(); magnet_dummy(); }   // see-through tray with its magnets
   else if (part == "lid_inside")   // the lid as printed (inside up), with the antenna and the wound cable
     translate([0, out_w, floor_t + in_h + lid_t]) rotate([180, 0, 0]) { color("lightgray") lid(); antenna_dummy(); cable_dummy(); }
