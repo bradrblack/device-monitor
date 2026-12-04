@@ -16,7 +16,7 @@ screws, and both clamp the accelerometer firmly so it feels the machine's vibrat
 | Vents | 2.6 mm holes: a grid in the lid, a row of 5 in each long wall | the same |
 | Status LED | through the reset tab's outline (thin lid) and the vents | the same |
 | Zip-tie slot | 4.8 mm | 5.5 mm |
-| Magnet mount | optional: 4 x 10 x 3 mm magnets in the floor, 1.8 mm taller ([below](#magnet-mount)) | the same ([PCB case magnets](#magnet-mount-1)) |
+| Magnet mount | optional: 2 x 10 x 3 mm magnets in the floor, 1.8 mm taller ([below](#magnet-mount)) | the same ([PCB case magnets](#magnet-mount-1)) |
 
 Both trays have a pry slot: an 8 mm wide, 1.2 mm deep notch in the top of the end
 wall opposite the USB-C port. Put a small flat screwdriver in it, under the lid's
@@ -63,9 +63,20 @@ wire each (26-30 AWG).
 
 ### How it holds the parts
 
-- The SuperMini rides on two side ledges under its long edges. A lip over its edges
-  toward the back stops it lifting, and its USB-C sits in a hole in the end wall.
-  The lip stays clear of the front 9.5 mm, where the wires are soldered.
+- **Tilt-in, snap-down SuperMini.** Nothing slides along the SuperMini's edges any
+  more (on the first version a lip over its edges caught on the solder joints). It
+  sits on two side ledges under its long edges, between low side guides. Its USB-C
+  goes into the hole in the end wall first, which holds the front down; then the rear
+  end is pressed down and snaps under two clips at the end away from the USB-C. The
+  SuperMini's pin pads stop about 1.7 mm short of that edge, so each hook reaches only
+  0.6 mm over bare board. The clips are 3 mm wide, 3 mm either side of the centre
+  line: clear of the wires (which run back within 3.8 mm of each long edge) and of
+  the lid posts at the corners. Each clip is a 1 mm finger rooted at the bottom of a
+  small pocket in the floor, so it bends over its whole 7 to 9 mm length instead of
+  cracking at the floor. The fingers stand 0.4 mm behind the board, further than the
+  lid posts (0.3 mm), so the push of a cable lands on the posts, not on the clips.
+
+<img src="slide-tilt.png" alt="Side cuts through a clip: USB-C in first with the rear up, then snapped down; close-up of the hook" width="640"/> <img src="slide-clips.png" alt="The two clips at the SuperMini's rear edge, between the wires" width="420"/>
 - Two posts on the lid drop in behind the SuperMini's rear corners. Pushing a cable
   in pushes the board back into them, and pulling a cable out pulls it forward
   against the end wall. The wires run back between the posts. The posts are 5 mm
@@ -117,10 +128,15 @@ wire each (26-30 AWG).
 
 1. Solder the four wires, then test the module on the bench (first-boot steps in the
    main README).
-2. Lower the SuperMini into the back half of the tray, USB-C forward, and set its front
-   edge on the ledges just behind the lip. Its rear end rests on the module's two
-   locating pins, so it tilts about 2 degrees. Slide it forward: it levels out under the
-   lip, and the USB-C ends up in the end-wall hole.
+2. Hold the SuperMini USB-C forward with its rear end tilted up, and push the USB-C
+   into the end-wall hole. Then press the rear end down between the side guides: it
+   rides down the clips' ramps, pushes them back and snaps under the hooks. To take it
+   out, push the two clips back toward the module with a fingernail or a small
+   screwdriver and lift the rear end.
+
+   Check your board before printing: if anything (the u.FL connector, a chip
+   antenna) sits within 0.6 mm of the rear edge where the clips are, move the clips
+   (`clip_off`, `clip_w` in the scad) or shorten `clip_over`.
 3. Drop the GY-346 onto its two pins, components up.
 4. Stick the antenna into the lid's recess, wind its cable once round the two posts
    and plug it into the SuperMini. Then press the lid down until it clicks.
@@ -142,23 +158,23 @@ through the slot under the module for a pipe. See [Mounting](#mounting) below.
 ### Magnet mount
 
 For freezers, dryers, AC units and anything else with a steel panel, the tray can
-hold four 10 mm x 3 mm neodymium disc magnets in its floor. Print
+hold two 10 mm x 3 mm neodymium disc magnets in its floor. Print
 `slide_tray_magnets.stl` (or set `magnets = true` at the top of
 `slide_in_case.scad`) with the normal `slide_lid.stl`. The floor grows from 2 to
 3.8 mm, so the case is **57.8 x 27.6 x 16.8 mm**: 1.8 mm taller, same footprint.
 
-The pockets open into the cavity: two on the centre line under the SuperMini, two
-across the far end behind the GY-346, each with 0.6 mm of floor under it.
+The pockets open into the cavity, both on the centre line under the SuperMini, each
+with 0.6 mm of floor under it. (The first version also had two behind the GY-346;
+two are plenty, so they were dropped.)
 
-<img src="slide-magnets-pockets.png" alt="Magnet pockets in the printed tray" width="420"/> <img src="slide-magnets-section.png" alt="Section on the centre line: the two magnets under the SuperMini, 0.6 mm of floor below them" width="420"/>
-<img src="slide-magnets.png" alt="Magnets in the tray, alone and with the parts fitted" width="840"/>
+<img src="slide-magnets-pockets.png" alt="See-through tray: the two magnets under the SuperMini and the clips" width="420"/> <img src="slide-magnets.png" alt="Magnet tray with the parts fitted" width="420"/>
 
 **No glue needed.** The 0.6 mm floor skin sits between each magnet and the steel,
 so pulling the case off the steel lifts the skin, which lifts the magnet with it.
 Nothing can pull a magnet out. (Pockets in the underside would be the other way
 round: the magnet stays on the steel as the case comes away, so only glue would hold
 it, and a label over it won't.) The skin costs some grip, very roughly half of a
-bare magnet's pull, but four 10 x 3 mm magnets still hold far more than the
+bare magnet's pull, but two 10 x 3 mm magnets still hold far more than the
 monitor weighs, also on a vertical panel.
 
 **Fitting.** Pockets are 10.15 mm across (`mag_hole_d`) and 3.2 mm deep, with a
