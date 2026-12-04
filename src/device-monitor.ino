@@ -41,7 +41,7 @@
 #include "portal_style.h"
 
 // Bump on each release -- format: YYYY-MM-DDrN.
-#define FIRMWARE_VERSION "2026-11-29r1"
+#define FIRMWARE_VERSION "2026-12-04r1"
 
 // ---- Build-time defaults (see platformio.ini) ---------------------------------
 #ifndef OTA_PASSWORD
@@ -171,7 +171,10 @@ const uint32_t NTFY_RETRY_MS      = 10000;
 // on every board. Drop to WIFI_POWER_8_5dBm if joins are flaky.
 const wifi_power_t WIFI_TX_POWER = WIFI_POWER_15dBm;
 const uint32_t WIFI_RETRY_MS           = 30000;   // reset the radio and retry this often
-const uint32_t WIFI_DOWN_REBOOT_MS     = 120000;  // running: reboot if Wi-Fi down this long
+// Backstop only: the retry above already resets the radio every 30 s, and a
+// reboot stops monitoring for up to ~35 s (the boot join waits for Wi-Fi). Not
+// while the appliance is running or a calibration capture is on.
+const uint32_t WIFI_DOWN_REBOOT_MS     = 900000;  // reboot if Wi-Fi down this long (15 min)
 // Setup portal: try saved Wi-Fi for this long, and keep the portal open this
 // long with nobody using it before rebooting to try the saved network again.
 const uint32_t WIFI_CONNECT_TIMEOUT_S  = 30;
@@ -184,7 +187,15 @@ const uint32_t DOUBLE_RESET_WINDOW_MS  = 5000;
 // I2C bus otherwise just produces a stream of zeros (looks like an idle device).
 const uint32_t SENSOR_CHECK_INTERVAL_MS = 30000;
 const int      SENSOR_FAIL_LIMIT        = 3;     // consecutive failed checks => treat as missing
-const int      SAMPLE_FAIL_LIMIT        = 200;   // consecutive failed 400 Hz reads (0.5 s) => lost
+// A failed read is retried after 10 ms, then 20, 40 ... up to 250 ms, instead of
+// 400 times a second: Wi-Fi joining at weak signal has been seen to disturb the
+// bus for up to ~2 s, and each failed read blocks ~18 ms and logs two lines.
+const uint32_t READ_BACKOFF_MIN_MS      = 10;
+const uint32_t READ_BACKOFF_MAX_MS      = 250;
+const uint32_t ACCEL_LOST_MS            = 5000;  // no good read for this long => lost
+// Good reads dropped after a failed stretch (50 ms at 400 Hz): the first ones
+// after a disturbance can carry garbage, which shows up as a one-window spike.
+const uint16_t READ_SETTLE_SAMPLES      = 20;
 const int      FLAT_WINDOW_LIMIT        = 40;    // consecutive windows (10 s) with rms exactly 0
 const uint32_t ACCEL_RETRY_MS           = 30000;
 // The ADXL345 and ADXL346 are register-compatible; only the device ID differs.
@@ -269,7 +280,11 @@ uint32_t lastWifiAttempt = 0;
 uint32_t wifiDownSince = 0;
 int      lastRebootDay = -1;
 int      sensorFails = 0;
-int      accelReadFails = 0;
+int      readBurstFails = 0;     // failed reads in the current stretch (0 = reading fine)
+uint32_t readFailSinceMs = 0;   // first failure of the current stretch
+uint32_t readBackoffMs = 0;
+uint32_t nextReadMs = 0;
+uint16_t readSettle = 0;        // good reads still to drop after a failed stretch
 int      flatWindows = 0;
 bool     accelOk = false;
 uint8_t  accelAddr = ACCEL_ADDRS[0];
@@ -1017,7 +1032,8 @@ bool startAccel() {
   accel.setDataRate(ADXL345_DATARATE_400_HZ);
   if (!readSample(bx, by, bz)) return false;
   accelOk = true;
-  accelReadFails = 0;
+  readBurstFails = 0;
+  readSettle = 0;
   flatWindows = 0;
   accelOkSinceMs = millis();
   sensorFails = 0;
@@ -1845,7 +1861,8 @@ void checkWiFiWatchdog() {
   }
   if (WiFi.status() != WL_CONNECTED) {
     if (wifiDownSince == 0) wifiDownSince = millis();
-    else if (millis() - wifiDownSince > WIFI_DOWN_REBOOT_MS) restartWithReason("WiFi down watchdog");
+    else if (millis() - wifiDownSince > WIFI_DOWN_REBOOT_MS && !deviceRunning && calPhase == CAL_NONE)
+      restartWithReason("WiFi down watchdog");
   } else {
     wifiDownSince = 0;
   }
@@ -2439,15 +2456,30 @@ void loop(void) {
 
   float x = bx, y = by, z = bz;  // no signal while the accelerometer is missing
   if (accelOk) {
-    if (readSample(x, y, z)) {
-      accelReadFails = 0;
+    uint32_t ms = millis();
+    bool fresh = false;
+    if (readBurstFails && (int32_t)(ms - nextReadMs) < 0) {
+      // backing off after a failed read
+    } else if (readSample(x, y, z)) {
+      if (readBurstFails) {
+        logf("[I2C] %d accelerometer reads failed over %lu ms; reading again", readBurstFails,
+             (unsigned long)(ms - readFailSinceMs));
+        readBurstFails = 0;
+        readSettle = READ_SETTLE_SAMPLES;
+      }
+      if (readSettle) readSettle--;
+      else fresh = true;
     } else {
-      x = bx; y = by; z = bz;
-      if (++accelReadFails >= SAMPLE_FAIL_LIMIT) {
-        accelReadFails = 0;
+      readBackoffMs = readBurstFails ? min(readBackoffMs * 2, READ_BACKOFF_MAX_MS) : READ_BACKOFF_MIN_MS;
+      if (!readBurstFails) readFailSinceMs = ms;
+      readBurstFails++;
+      nextReadMs = ms + readBackoffMs;
+      if (ms - readFailSinceMs >= ACCEL_LOST_MS) {
+        readBurstFails = 0;
         accelLost("stopped responding on I2C (reads failing)");
       }
     }
+    if (!fresh) { x = bx; y = by; z = bz; }
   }
 
   float dx = x - bx, dy = y - by, dz = z - bz;

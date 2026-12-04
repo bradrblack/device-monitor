@@ -4,6 +4,20 @@ Notable changes to the firmware, newest first. Versions refer to
 `FIRMWARE_VERSION` in `src/device-monitor.ino` (`src/vibration-monitor.ino`
 before 2026-11-13r1).
 
+## 2026-12-04r1
+
+- **I2C glitches no longer flood the log or fake vibration.** A failed
+  accelerometer read is retried after 10 ms, backing off to 250 ms, instead of
+  400 times a second (each failure blocked the loop ~18 ms and logged two
+  lines). The first 50 ms of reads after a failure are dropped, since a garbled
+  read showed up as a one-window spike. One line per stretch says how many reads
+  failed and for how long. The accelerometer counts as lost after 5 s without a
+  good read (was 200 failed reads in a row).
+- **Wi-Fi watchdog restart after 15 minutes, not 2,** and never while the
+  appliance runs or a calibration capture is on. The board already resets the
+  radio and retries every 30 s; a restart stopped monitoring for up to ~35 s each
+  time and didn't help a weak signal.
+
 ## 2026-11-29r1
 
 - **Joins the strongest access point.** On a mesh or multi-AP network the board
