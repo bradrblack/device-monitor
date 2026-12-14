@@ -1,6 +1,6 @@
 // Mini case: the slide-in case cut down to hold only a bare ESP32-C3 or ESP32-C6
 // SuperMini, for small projects with no other modules. One print fits both boards
-// (a C3 gets a small spacer behind it, see board below). Same parts as slide_in_case.scad, just closer together:
+// (two lids: the C3's has a block that fills the gap behind it, see board below). Same parts as slide_in_case.scad, just closer together:
 //   - The board tilts in USB-C first and snaps down past bumps on flexing side
 //     ribs (the rib design from PR #23), on two floor rails inboard of its pin
 //     rows, with gutters under the pins so solder tails touch nothing.
@@ -22,8 +22,9 @@
 //   openscad -o mini_tray.stl -D 'part="tray"' mini_case.scad
 //   openscad -o mini_lid.stl  -D 'part="lid"'  mini_case.scad    (flipped, top on the bed)
 //   openscad -o mini_tray_magnets.stl -D 'part="tray"' -D magnets=true mini_case.scad
-//   openscad -o mini_c3_spacer.stl -D 'part="spacer"' mini_case.scad   (C3 in the one-print tray)
-//   add -D 'board="c3"' for the short C3-only tray and lid (no spacer).
+//   openscad -o mini_lid_for_c3.stl -D 'part="lid"' mini_case.scad
+//   openscad -o mini_lid_for_c6.stl -D 'part="lid"' -D 'fit_board="c6"' mini_case.scad
+//   add -D 'board="c3"' for the short C3-only tray and lid.
 //   part="both" (default) is a preview with a stand-in board, "fit" the tray with
 //   the board, "tilt" the board half way in, "closed", "section" a cut along the
 //   centre line, "tilt_section" the tilt cut the same way, "snap_section" a cut across the ribs. The "clash_*" parts must
@@ -34,11 +35,11 @@
 
 part = "both";
 // "both" (default): one tray and lid for either board. It is the C6's length; a C3
-// sits at the USB end as usual and a small printed spacer (part="spacer",
-// mini_c3_spacer.stl) drops in behind it to fill the 2.8 mm the C6 needs.
-// "c3": the short case for the C3 alone (no spacer). "c6": the C6 alone.
+// sits at the USB end as usual, and its lid (fit_board = "c3") has a block that
+// comes down behind it to fill the 2.8 mm the C6 needs. The C6 lid has none.
+// "c3": the short case for the C3 alone. "c6": the C6 alone.
 board = "both";
-fit_board = "c3";            // which board the "both" previews and clash checks put in it
+fit_board = "c3";            // "both": which board the lid is for (and the previews and clash checks show)
 tilt_deg = 12;               // for part="tilt"
 $fn = 40;
 
@@ -55,7 +56,7 @@ sup_l = board == "c6" ? c6_l : c3_l;                  // floor rails and magnets
 shown = board == "both" ? fit_board : board;          // the stand-in board
 esp_l = shown == "c6" ? c6_l : c3_l;
 esp_w = shown == "c6" ? c6_w : c3_w;
-spacer = board == "both" && shown == "c3";
+filler = board == "both" && shown == "c3";   // the lid for a C3 in the one-print tray
 esp_t = 1.0;
 esp_tails = 1.0;             // solder under the board
 usb_w = 9; usb_h = 3.2;      // USB-C receptacle on top, at the front edge
@@ -250,6 +251,7 @@ module lid() {
   difference() {
     union() {
       translate([0, 0, floor_t + in_h]) rbox(out_l, out_w, lid_t, corner_r);
+      if (filler) c3_filler();
       at_inner() {
         for (side = [0, 1]) skirt(side);
         // plug filling the rear notch, flush with the wall inside and out
@@ -317,22 +319,21 @@ module vents() at_inner() {
   }
 }
 
-// =============== C3 SPACER (board = "both") ===============
-// Fills the gap behind a C3 in the C6-length tray, between the side guides, so the
-// board's rear edge has the same 0.3 mm stop as in the short case. A window in its
-// middle lines up with the wall's notch, so a fingernail still gets under the
-// board's rear edge. It stands up to just under the lid, inside the skirts, so
-// the closed lid traps it.
-sp_x0 = front_gap + c3_l + rear_gap; sp_x1 = in_l - 0.15;
-sp_clr = 0.15;
-module c3_spacer() at_inner() difference() {
-  union() {
-    box([sp_x0, cy0 - guide_gap + sp_clr, 0], [sp_x1, cy1 + guide_gap - sp_clr, skirt_z0 - 0.3]);
-    box([sp_x0, sk_in0 + 0.3, 0], [sp_x1, sk_in1 - 0.3, in_h - 0.4]);
-  }
-  box([sp_x0 - 1, notch_y0, -1], [sp_x1 + 1, notch_y0 + notch_w, guide_top]);
+// =============== C3 FILLER (board = "both", lid for a C3) ===============
+// The C3 lid carries a block that comes down behind the C3 in the C6-length tray,
+// between the side guides, so the board's rear edge has the same 0.3 mm stop as in
+// the short case. Its back face sits 0.15 off the rear wall (the plug joins it in
+// the middle), so a cable pushed in drives the board into the block and the block
+// straight into the wall: it isn't a post that can bend off the lid. Take the lid
+// off and the gap behind the board is open for a fingernail, as is the notch.
+fl_x0 = front_gap + c3_l + rear_gap; fl_x1 = in_l - 0.15;
+fl_clr = 0.15;
+module c3_filler() at_inner() {
+  box([fl_x0, cy0 - guide_gap + fl_clr, plug_clr], [fl_x1, cy1 + guide_gap - fl_clr, skirt_z0 - 0.3]);
+  box([fl_x0, sk_in0 + 0.3, plug_clr], [fl_x1, sk_in1 - 0.3, in_h + 0.01]);
+  box([fl_x1 - 0.01, notch_y0 + plug_clr, plug_clr], [in_l + 0.01, notch_y0 + notch_w - plug_clr, in_h + 0.01]);
 }
-assert(board != "both" || sp_x1 - sp_x0 >= 2, "C3 spacer too thin");
+assert(board != "both" || fl_x1 - fl_x0 >= 2, "C3 filler too thin");
 
 // =============== stand-in parts (preview and clash check) ===============
 module esp_dummy() at_inner() {
@@ -348,7 +349,7 @@ module esp_dummy() at_inner() {
 }
 module magnet_dummy() color("silver") at_inner() for (m = mag_xy)
   translate([m[0], m[1], -mag_depth]) cylinder(d = mag_d, h = mag_t, $fn = 64);
-module everything_else() { esp_dummy(); magnet_dummy(); if (spacer) c3_spacer(); }
+module everything_else() { esp_dummy(); magnet_dummy(); }
 module slice_x(x, c) color(c) intersection() { children(); translate([x - 0.5, -10, -10]) cube([1, 100, 60]); }
 
 // Laid out with RESET at low y; mirrored so that, looking down with USB-C to the
@@ -358,13 +359,11 @@ module reset_side_up() translate([0, out_w, 0]) mirror([0, 1, 0]) children();
 reset_side_up() {
   if (part == "tray") tray();
   else if (part == "lid") translate([0, out_w, out_h]) rotate([180, 0, 0]) lid();
-  else if (part == "spacer")   // printed lying on its back face
-    translate([0, 0, sp_x1 - sp_x0]) rotate([0, 90, 0]) translate([-wall - sp_x1, 0, -floor_t]) c3_spacer();
   else if (part == "clash_lid_tray") intersection() { tray(); lid(); }
   else if (part == "clash_lid_parts") intersection() { lid(); everything_else(); }
   else if (part == "clash_tray_parts") intersection() { tray(); everything_else(); }
   else if (part == "closed") { color("steelblue") tray(); color("lightgray") lid(); }
-  else if (part == "fit") { tray(); esp_dummy(); magnet_dummy(); if (spacer) color("orange") c3_spacer(); }
+  else if (part == "fit") { tray(); esp_dummy(); magnet_dummy(); if (filler) color("orange") c3_filler(); }
   else if (part == "tilt") {
     tray(); magnet_dummy();
     at_inner() translate([esp_x0, 0, esp_z]) rotate([0, -tilt_deg, 0]) translate([-esp_x0, 0, -esp_z]) translate([-wall, -wall, -floor_t]) esp_dummy();

@@ -221,15 +221,18 @@ openscad --export-format binstl -o slide_tray_magnets.stl -D 'part="tray"' -D ma
 small projects with no other modules. It keeps the slide-in case's parts and only
 drops the GY-346, the wires, the antenna strip and the cable posts.
 
-**One print for both boards** (the default, `board = "both"`): print `mini_tray.stl`
-(or `mini_tray_magnets.stl`) and `mini_lid.stl`, 30 x 25.8 x 14 mm (15.8 with magnets).
-The tray is the C6's length. A C6 fills it. A C3 sits at the USB end the same way and
-`mini_c3_spacer.stl` (a 2.7 mm thick bracket) drops in behind it, between the side
-guides, so the C3 has the same 0.3 mm rear stop; the closed lid traps the spacer.
-The C3 needs no rails or magnets moved: those sit under the shorter board.
+**One tray for both boards** (the default, `board = "both"`): print `mini_tray.stl` (or
+`mini_tray_magnets.stl`), 30 x 25.8 x 14 mm (15.8 with magnets), and the lid for your
+board: `mini_lid_for_c6.stl` or `mini_lid_for_c3.stl`. The tray is the C6's length. A C3
+sits at the USB end the same way, and the C3 lid has a block that comes down behind
+it, between the side guides, to fill the 2.8 mm the C6 needs and give the C3 the same
+0.3 mm rear stop. The block's back face sits 0.15 mm off the end wall and joins the
+notch plug, so a cable pushed in drives the board into the block and the block into
+the wall; it isn't a post that can bend off the lid. With the lid off, the gap behind
+a C3 is open as well as the notch. The rails and magnets sit under the shorter board.
 
 **Short C3-only print** (`board = "c3"`): `mini_tray_c3.stl` (or `mini_tray_magnets_c3.stl`)
-and `mini_lid_c3.stl`, 27.2 x 25.7 x 14 mm, no spacer.
+and `mini_lid_c3.stl`, 27.2 x 25.7 x 14 mm.
 
 | Board | Size used | Status |
 |---|---|---|
@@ -251,7 +254,7 @@ C3's edge (0.35 in the C3-only tray) and 0.3 over a C6 of 17.9.
   middle 8 mm is a notch down to the floor, filled flush by a plug on the lid. With the
   lid off, a fingernail or small flat screwdriver goes in the notch, under the board's
   rear edge (3.2 mm above the floor), and lifts it; the bumps reach only 0.25-0.35 mm
-  over the edges, so it pops free almost at once. The C3 spacer has the same window.
+  over the edges, so it pops free almost at once.
   The 4.9 mm of wall either side still stops the board when a cable is pushed in.
 - **Lid**: pry slot (8 x 1 mm) in the top of the USB end wall, above the port. Vents: two
   rows of five, between the reset tab and the far wall. No side vents or zip-tie slot.
@@ -260,13 +263,14 @@ C3's edge (0.35 in the C3-only tray) and 0.3 over a C6 of 17.9.
 
 ```sh
 ./check_case.sh mini_case.scad    # also CASE_DEFS='-D fit_board="c6"', '-D magnets=true', '-D board="c3"'
-openscad -o mini_tray.stl      -D 'part="tray"'   mini_case.scad
-openscad -o mini_lid.stl       -D 'part="lid"'    mini_case.scad
-openscad -o mini_c3_spacer.stl -D 'part="spacer"' mini_case.scad
+openscad -o mini_tray.stl       -D 'part="tray"' mini_case.scad
+openscad -o mini_lid_for_c3.stl -D 'part="lid"'  mini_case.scad
+openscad -o mini_lid_for_c6.stl -D 'part="lid"'  -D 'fit_board="c6"' mini_case.scad
 ```
 
-![C3 in the one-print tray, spacer behind it](mini-fit.png)
-![Rear notch and spacer window for taking the board out](mini-remove.png)
+![C3 in the one-print tray, with the C3 lid's block behind it](mini-fit.png)
+![The C3 lid's block](mini-lid-c3.png)
+![Rear notch for taking the board out](mini-remove.png)
 ![C6 in the same tray](mini-c6-fit.png)
 
 ## PCB case
