@@ -217,46 +217,57 @@ openscad --export-format binstl -o slide_tray_magnets.stl -D 'part="tray"' -D ma
 
 ## Mini case (SuperMini only)
 
-`mini_case.scad`: the slide-in case cut down to a bare ESP32-C3 SuperMini, for small
-projects with no other modules. It keeps the slide-in case's parts and only drops
-the GY-346, the wires, the antenna strip and the cable posts.
+`mini_case.scad`: the slide-in case cut down to a bare ESP32-C3 or C6 SuperMini, for
+small projects with no other modules. It keeps the slide-in case's parts and only
+drops the GY-346, the wires, the antenna strip and the cable posts.
 
-| | C3 SuperMini (default) | C6 SuperMini (`-D 'board="c6"'`) |
+**One print for both boards** (the default, `board = "both"`): print `mini_tray.stl`
+(or `mini_tray_magnets.stl`) and `mini_lid.stl`, 30 x 25.8 x 14 mm (15.8 with magnets).
+The tray is the C6's length. A C6 fills it. A C3 sits at the USB end the same way and
+`mini_c3_spacer.stl` (a 2.7 mm thick bracket) drops in behind it, between the side
+guides, so the C3 has the same 0.3 mm rear stop; the closed lid traps the spacer.
+The C3 needs no rails or magnets moved: those sit under the shorter board.
+
+**Short C3-only print** (`board = "c3"`): `mini_tray_c3.stl` (or `mini_tray_magnets_c3.stl`)
+and `mini_lid_c3.stl`, 27.2 x 25.7 x 14 mm, no spacer.
+
+| Board | Size used | Status |
 |---|---|---|
-| Print | `mini_tray.stl` (or `mini_tray_magnets.stl`), `mini_lid.stl` | `mini_tray_c6.stl` (or `mini_tray_magnets_c6.stl`), `mini_lid_c6.stl` |
-| Outside | 27.2 x 25.7 x 14 mm (15.8 with magnets) | 30 x 25.9 x 14 mm (15.8 with magnets) |
-| Board | 22.7 x 17.7 (Brad's micrometer) | 25.5 x 17.9 (nominal 25.5 x 18, **not measured yet**) |
+| ESP32-C3 SuperMini | 22.7 x 17.7 | Brad's micrometer |
+| ESP32-C6 SuperMini | 25.5 x 17.9 | nominal 25.5 x 18 (10 pins a side), **not measured yet** |
+
+The "both" cavity is 17.8 wide between the guides, so the bumps reach 0.25 mm over a
+C3's edge (0.35 in the C3-only tray) and 0.3 over a C6 of 17.9.
 
 - **Holding the board**: the same as the slide-in tray (PR #23): USB-C into the end-wall
   hole first, then press the rear end down past the bumps on the two flexing side ribs.
   Floor rails inboard of the pin rows, gutters under the pins. The rib geometry is
-  unchanged, so it flexes like the slide-in tray's.
-- **RESET**: the same flex tab and plunger. With no antenna strip in the way, the tab
-  sits right over the button (the slide-in case's is 0.55 mm off).
+  unchanged.
+- **RESET**: the same flex tab and plunger, right over the button (no antenna strip in
+  the way). Both boards are located from the USB end, so one tab suits both **if** the
+  C6's RESET is where the C3's is (8.8 from the USB end, 5.9 from the edge): measure it.
 - **LED window** and **magnet mount** (2 x 10 x 3 mm, `magnets = true`) as the slide-in case.
 - **Taking the board out**: the rear end wall stops the board 0.3 mm behind it, but its
-  middle 8 mm is a notch down to the floor, filled by a plug on the lid. With the lid
-  off, a fingernail or small flat screwdriver goes in the notch, under the board's rear
-  edge (3.2 mm above the floor), and lifts it past the bumps. The 4.9 mm of wall either
-  side still stops the board's corners when a cable is pushed in. So removal costs no
-  extra length.
+  middle 8 mm is a notch down to the floor, filled flush by a plug on the lid. With the
+  lid off, a fingernail or small flat screwdriver goes in the notch, under the board's
+  rear edge (3.2 mm above the floor), and lifts it; the bumps reach only 0.25-0.35 mm
+  over the edges, so it pops free almost at once. The C3 spacer has the same window.
+  The 4.9 mm of wall either side still stops the board when a cable is pushed in.
 - **Lid**: pry slot (8 x 1 mm) in the top of the USB end wall, above the port. Vents: two
   rows of five, between the reset tab and the far wall. No side vents or zip-tie slot.
-- **C6**: about 2.8 mm longer (10 pins a side instead of 8), so its tray and lid are a
-  separate pair; a C3 in the C6 tray would slide back off its USB hole. The C6 has a
-  ceramic chip antenna at the far end and no U.FL. Measure its length, width, RESET and
-  LED positions (`esp_l`, `esp_w`, `btn_from_front`, `btn_from_edge`, `led_from_*`)
-  before printing: the RESET and LED values are copied from the C3.
-- A C3 with a U.FL and the 40 mm ribbon antenna doesn't fit; use the slide-in case.
+- The C6 has a ceramic chip antenna and no U.FL. A C3 with a U.FL and the 40 mm ribbon
+  antenna doesn't fit; use the slide-in case.
 
 ```sh
-./check_case.sh mini_case.scad    # also with CASE_DEFS="-D magnets=true" and CASE_DEFS="-D board=\"c6\""
-openscad -o mini_tray.stl -D 'part="tray"' mini_case.scad
-openscad -o mini_lid.stl  -D 'part="lid"'  mini_case.scad
+./check_case.sh mini_case.scad    # also CASE_DEFS='-D fit_board="c6"', '-D magnets=true', '-D board="c3"'
+openscad -o mini_tray.stl      -D 'part="tray"'   mini_case.scad
+openscad -o mini_lid.stl       -D 'part="lid"'    mini_case.scad
+openscad -o mini_c3_spacer.stl -D 'part="spacer"' mini_case.scad
 ```
 
-![Mini case with the board in](mini-fit.png)
-![Rear notch for taking the board out](mini-remove.png)
+![C3 in the one-print tray, spacer behind it](mini-fit.png)
+![Rear notch and spacer window for taking the board out](mini-remove.png)
+![C6 in the same tray](mini-c6-fit.png)
 
 ## PCB case
 

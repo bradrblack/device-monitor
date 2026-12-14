@@ -1,6 +1,6 @@
-// Mini case: the slide-in case cut down to hold only a bare ESP32-C3 SuperMini
-// (or an ESP32-C6 SuperMini, board = "c6"), for small projects with no other
-// modules. Same parts as slide_in_case.scad, just closer together:
+// Mini case: the slide-in case cut down to hold only a bare ESP32-C3 or ESP32-C6
+// SuperMini, for small projects with no other modules. One print fits both boards
+// (a C3 gets a small spacer behind it, see board below). Same parts as slide_in_case.scad, just closer together:
 //   - The board tilts in USB-C first and snaps down past bumps on flexing side
 //     ribs (the rib design from PR #23), on two floor rails inboard of its pin
 //     rows, with gutters under the pins so solder tails touch nothing.
@@ -22,7 +22,8 @@
 //   openscad -o mini_tray.stl -D 'part="tray"' mini_case.scad
 //   openscad -o mini_lid.stl  -D 'part="lid"'  mini_case.scad    (flipped, top on the bed)
 //   openscad -o mini_tray_magnets.stl -D 'part="tray"' -D magnets=true mini_case.scad
-//   add -D 'board="c6"' for the ESP32-C6 SuperMini (a longer tray and lid).
+//   openscad -o mini_c3_spacer.stl -D 'part="spacer"' mini_case.scad   (C3 in the one-print tray)
+//   add -D 'board="c3"' for the short C3-only tray and lid (no spacer).
 //   part="both" (default) is a preview with a stand-in board, "fit" the tray with
 //   the board, "tilt" the board half way in, "closed", "section" a cut along the
 //   centre line, "tilt_section" the tilt cut the same way, "snap_section" a cut across the ribs. The "clash_*" parts must
@@ -32,18 +33,29 @@
 // floor's top surface, all in the cavity ("inner") unless at_inner() is left off.
 
 part = "both";
-board = "c3";                // "c3" or "c6"
+// "both" (default): one tray and lid for either board. It is the C6's length; a C3
+// sits at the USB end as usual and a small printed spacer (part="spacer",
+// mini_c3_spacer.stl) drops in behind it to fill the 2.8 mm the C6 needs.
+// "c3": the short case for the C3 alone (no spacer). "c6": the C6 alone.
+board = "both";
+fit_board = "c3";            // which board the "both" previews and clash checks put in it
 tilt_deg = 12;               // for part="tilt"
 $fn = 40;
 
 // ======================= BOARD (measure yours) =======================
-c6 = board == "c6";
 // ESP32-C3 SuperMini, Brad's micrometer 2026-11-22: 22.7 x 17.7.
 // ESP32-C6 SuperMini: 25.5 x 18 nominal (10 pins a side instead of 8, so ~2.8 mm
 // longer); the C3 measured 0.3 under its nominal 18, so the width is set between.
 // NOT MEASURED YET: check the C6's length, width, RESET and LED before printing.
-esp_l = c6 ? 25.5 : 22.7;
-esp_w = c6 ? 17.9 : 17.7;
+c3_l = 22.7; c3_w = 17.7;
+c6_l = 25.5; c6_w = 17.9;
+case_l = board == "c3" ? c3_l : c6_l;                 // board length the cavity is sized for
+case_w = board == "c3" ? c3_w : board == "c6" ? c6_w : 17.8;   // "both": between the two
+sup_l = board == "c6" ? c6_l : c3_l;                  // floor rails and magnets: under the shorter board
+shown = board == "both" ? fit_board : board;          // the stand-in board
+esp_l = shown == "c6" ? c6_l : c3_l;
+esp_w = shown == "c6" ? c6_w : c3_w;
+spacer = board == "both" && shown == "c3";
 esp_t = 1.0;
 esp_tails = 1.0;             // solder under the board
 usb_w = 9; usb_h = 3.2;      // USB-C receptacle on top, at the front edge
@@ -108,17 +120,18 @@ led_window = true; led_win_d = 4; led_win_skin = 0.6;
 
 // ======================= DERIVED =======================
 guide_w = guide_gap + snap_t + snap_slot;   // board edge to the wall: the rib's slot is the wall face
-in_w = esp_w + 2 * guide_w;
-in_l = front_gap + esp_l + rear_gap;
-esp_x0 = front_gap; esp_x1 = esp_x0 + esp_l;
-esp_y0 = guide_w; esp_y1 = esp_y0 + esp_w;
+in_w = case_w + 2 * guide_w;
+in_l = front_gap + case_l + rear_gap;
+esp_x0 = front_gap; esp_x1 = esp_x0 + esp_l; sup_x1 = esp_x0 + sup_l;
+cy0 = guide_w; cy1 = cy0 + case_w;                    // the guides' board edges
+esp_y0 = (in_w - esp_w) / 2; esp_y1 = esp_y0 + esp_w; // the stand-in board
 esp_top = esp_z + esp_t;
 guide_top = esp_top + guide_h;
 snap_sink = floor_t - snap_skin;
 usb_y = in_w / 2;
 usb_z0 = esp_top - usb_margin; usb_z1 = esp_top + usb_h + usb_margin;
-btn_xy = [esp_x0 + btn_from_front, esp_y0 + btn_from_edge];
-led_xy = [esp_x0 + led_from_front, esp_y0 + led_from_edge];
+btn_xy = [esp_x0 + btn_from_front, cy0 + btn_from_edge];
+led_xy = [esp_x0 + led_from_front, cy0 + led_from_edge];
 tab_xy = btn_xy;
 tabs = [tab_xy];
 plunger_z0 = esp_top + btn_top + btn_gap;
@@ -127,19 +140,19 @@ led_win_y1 = tab_xy[1] - tab_w / 2 - tab_slot - 0.4;
 snap_x = [pad_w / 2 + 1.5, in_l - pad_w / 2 - 1.5];
 notch_y0 = (in_w - notch_w) / 2;
 out_l = in_l + 2 * wall; out_w = in_w + 2 * wall; out_h = floor_t + in_h + lid_t;
-mag_xy = magnets ? [for (x = [mag_hole_d / 2 + mag_chamfer, esp_x1 - mag_hole_d / 2 - mag_chamfer - 0.3]) [x, in_w / 2]] : [];
+mag_xy = magnets ? [for (x = [mag_hole_d / 2 + mag_chamfer, sup_x1 - mag_hole_d / 2 - mag_chamfer - 0.3]) [x, in_w / 2]] : [];
 
 echo(str("mini case (", board, ") outside ", out_l, " x ", out_w, " x ", out_h,
          " mm; cavity ", in_l, " x ", in_w, " x ", in_h));
 echo(str("removal: notch ", notch_w, " mm wide, board edge ", rear_gap, " mm in from the wall, ", esp_z, " mm above the floor; wall stops ",
-         notch_y0 - esp_y0, " mm of each rear corner"));
-assert(esp_rail_off + esp_rail_w <= esp_w / 2 - 1.38 - pad_d / 2 - 0.2, "rails run under the pin pads");
-assert(esp_x0 + rib_x[1] + snap_slot <= esp_x1, "snap ribs run off the board");
+         notch_y0 - cy0, " mm of each rear corner"));
+assert(esp_rail_off + esp_rail_w <= min(c3_w, case_w) / 2 - 1.38 - pad_d / 2 - 0.2, "rails run under the pin pads");
+assert(esp_x0 + rib_x[1] + snap_slot <= sup_x1, "snap ribs run off the board");
 assert(guide_top + 0.5 <= skirt_z0, "skirts reach down onto the side guides");
 assert(usb_z1 + 0.8 <= in_h - pry_d, "pry slot too close to the USB hole");
 assert(tab_xy[1] - tab_pad_d / 2 - tab_slot - tab_chamfer >= sk_in0 + 0.3, "reset tab cut runs into the skirt");
 assert(btn_xy[0] + tab_len + tab_slot <= in_l - 0.5, "reset tab root past the rear wall");
-assert(notch_y0 - esp_y0 >= 3, "rear wall left too little to stop the board's corners");
+assert(notch_y0 - cy0 >= 3, "rear wall left too little to stop the board's corners");
 if (magnets) {
   r = mag_hole_d / 2 + mag_chamfer;
   assert(mag_xy[1][0] - mag_xy[0][0] >= mag_hole_d + 0.7, "magnet pockets overlap");
@@ -165,9 +178,9 @@ module tray() {
         at_inner() cube([in_l, in_w, in_h + 1]);
       }
       at_inner() for (side = [0, 1]) {
-        e = side ? esp_y1 : esp_y0; s = side ? 1 : -1; wy = side ? in_w : 0;
+        e = side ? cy1 : cy0; s = side ? 1 : -1; wy = side ? in_w : 0;
         ry = in_w / 2 + s * esp_rail_off;
-        box([0.5, min(ry, ry + s * esp_rail_w), 0], [esp_x1 - 0.5, max(ry, ry + s * esp_rail_w), esp_z]);
+        box([0.5, min(ry, ry + s * esp_rail_w), 0], [sup_x1 - 0.5, max(ry, ry + s * esp_rail_w), esp_z]);
         box([0, min(wy, e + s * guide_gap), 0], [in_l, max(wy, e + s * guide_gap), guide_top]);
         p = guide_gap + snap_over; zb = esp_top + snap_lift;
         translate([esp_x0 + rib_x[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(rib_x[1] - rib_x[0])
@@ -184,7 +197,7 @@ module tray() {
     // snap ribs cut free behind (the slot runs along the wall's face), at both
     // ends and in front below the floor, down into the floor
     at_inner() for (side = [0, 1]) {
-      e = side ? esp_y1 : esp_y0; s = side ? 1 : -1;
+      e = side ? cy1 : cy0; s = side ? 1 : -1;
       f = e + s * guide_gap; b = f + s * snap_t;
       x0 = esp_x0 + rib_x[0]; x1 = esp_x0 + rib_x[1];
       box([x0, min(b, b + s * snap_slot), -snap_sink], [x1, max(b, b + s * snap_slot), guide_top + 1]);
@@ -304,6 +317,23 @@ module vents() at_inner() {
   }
 }
 
+// =============== C3 SPACER (board = "both") ===============
+// Fills the gap behind a C3 in the C6-length tray, between the side guides, so the
+// board's rear edge has the same 0.3 mm stop as in the short case. A window in its
+// middle lines up with the wall's notch, so a fingernail still gets under the
+// board's rear edge. It stands up to just under the lid, inside the skirts, so
+// the closed lid traps it.
+sp_x0 = front_gap + c3_l + rear_gap; sp_x1 = in_l - 0.15;
+sp_clr = 0.15;
+module c3_spacer() at_inner() difference() {
+  union() {
+    box([sp_x0, cy0 - guide_gap + sp_clr, 0], [sp_x1, cy1 + guide_gap - sp_clr, skirt_z0 - 0.3]);
+    box([sp_x0, sk_in0 + 0.3, 0], [sp_x1, sk_in1 - 0.3, in_h - 0.4]);
+  }
+  box([sp_x0 - 1, notch_y0, -1], [sp_x1 + 1, notch_y0 + notch_w, guide_top]);
+}
+assert(board != "both" || sp_x1 - sp_x0 >= 2, "C3 spacer too thin");
+
 // =============== stand-in parts (preview and clash check) ===============
 module esp_dummy() at_inner() {
   color("royalblue") box([esp_x0, esp_y0, esp_z], [esp_x1, esp_y1, esp_top]);
@@ -318,7 +348,7 @@ module esp_dummy() at_inner() {
 }
 module magnet_dummy() color("silver") at_inner() for (m = mag_xy)
   translate([m[0], m[1], -mag_depth]) cylinder(d = mag_d, h = mag_t, $fn = 64);
-module everything_else() { esp_dummy(); magnet_dummy(); }
+module everything_else() { esp_dummy(); magnet_dummy(); if (spacer) c3_spacer(); }
 module slice_x(x, c) color(c) intersection() { children(); translate([x - 0.5, -10, -10]) cube([1, 100, 60]); }
 
 // Laid out with RESET at low y; mirrored so that, looking down with USB-C to the
@@ -328,11 +358,13 @@ module reset_side_up() translate([0, out_w, 0]) mirror([0, 1, 0]) children();
 reset_side_up() {
   if (part == "tray") tray();
   else if (part == "lid") translate([0, out_w, out_h]) rotate([180, 0, 0]) lid();
+  else if (part == "spacer")   // printed lying on its back face
+    translate([0, 0, sp_x1 - sp_x0]) rotate([0, 90, 0]) translate([-wall - sp_x1, 0, -floor_t]) c3_spacer();
   else if (part == "clash_lid_tray") intersection() { tray(); lid(); }
   else if (part == "clash_lid_parts") intersection() { lid(); everything_else(); }
   else if (part == "clash_tray_parts") intersection() { tray(); everything_else(); }
   else if (part == "closed") { color("steelblue") tray(); color("lightgray") lid(); }
-  else if (part == "fit") { tray(); everything_else(); }
+  else if (part == "fit") { tray(); esp_dummy(); magnet_dummy(); if (spacer) color("orange") c3_spacer(); }
   else if (part == "tilt") {
     tray(); magnet_dummy();
     at_inner() translate([esp_x0, 0, esp_z]) rotate([0, -tilt_deg, 0]) translate([-esp_x0, 0, -esp_z]) translate([-wall, -wall, -floor_t]) esp_dummy();
