@@ -127,7 +127,15 @@ joins the board's setup network, and the setup page opens by itself. Each board
 gets its own label, made with `hw/label/make_label.py`; see
 **[hw/label/README.md](hw/label/README.md)**.
 
-**Mounting:** the box must move with the machine. Strap or glue it to the motor
+**Magnet mount (optional):** both cases have a tray with pockets for 10 x 3 mm
+neodymium disc magnets, to stick the monitor to a freezer, dryer, AC unit or any
+steel panel. Print `hw/case/slide_tray_magnets.stl` (2 magnets) or
+`hw/case/tray_magnets.stl` (4 magnets) with the normal lid. The magnets press in
+from inside, under a 0.6 mm floor skin, so no glue is needed and pulling the case
+off can't pull a magnet out. The case is 1.8 mm taller. Details in
+[hw/case/README.md](hw/case/README.md#magnet-mount).
+
+**Mounting:** the box must move with the machine. Strap, glue or (with the magnet tray) stick it to the motor
 housing, the pump's discharge pipe or a rigid panel, not to something that damps
 vibration (a hose, foam, a wobbly cover). A cable tie that's tight on a pipe works
 well. Then calibrate in place.

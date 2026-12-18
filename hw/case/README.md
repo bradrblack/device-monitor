@@ -16,7 +16,7 @@ screws, and both clamp the accelerometer firmly so it feels the machine's vibrat
 | Vents | 2.6 mm holes: a grid in the lid, a row of 5 in each long wall | the same |
 | Status LED | through the reset tab's outline (thin lid) and the vents | the same |
 | Zip-tie slot | 4.8 mm | 5.5 mm |
-| Magnet mount | optional: 2 x 10 x 3 mm magnets in the floor, 1.8 mm taller ([below](#magnet-mount)) | the same ([PCB case magnets](#magnet-mount-1)) |
+| Magnet mount | optional: 2 x 10 x 3 mm magnets in the floor, 1.8 mm taller ([below](#magnet-mount)) | optional: 4 x 10 x 3 mm magnets, 1.8 mm taller ([PCB case magnets](#magnet-mount-1)) |
 
 Both trays have a pry slot: an 8 mm wide, 1.2 mm deep notch in the top of the end
 wall opposite the USB-C port. Put a small flat screwdriver in it, under the lid's

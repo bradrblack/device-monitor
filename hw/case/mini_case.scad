@@ -105,6 +105,7 @@ plunger_d = 2.4; btn_gap = 0.5;
 
 // Skirts and wedges (as slide_in_case.scad; set 0.3 lower so the case is 1 mm lower)
 skirt_t = 1.6; skirt_gap = 0.2;
+skirt_end_gap = 0.05;        // skirt ends to the end walls (0.2 let the lid slide ~0.4 mm)
 skirt_z0 = 6.2;
 pad_w = 8; pad_t = 1;
 detent = 0.4; detent_clr = 0.1;
@@ -235,7 +236,7 @@ module detent_seat(x, side) on_side(x, side, seat_w) bump_profile(detent_clr);
 module skirt(side) {
   y0 = side ? sk_in1 : skirt_gap;
   difference() {
-    translate([0.2, y0, skirt_z0]) cube([in_l - 0.4, skirt_t, in_h - skirt_z0 + 0.01]);
+    translate([skirt_end_gap, y0, skirt_z0]) cube([in_l - 2 * skirt_end_gap, skirt_t, in_h - skirt_z0 + 0.01]);
     for (x = snap_x)
       translate([x - pad_w / 2, side ? y0 - 1 : y0 + pad_t, skirt_z0 - 1])
         cube([pad_w, skirt_t - pad_t + 1, in_h - skirt_z0 + 1]);
